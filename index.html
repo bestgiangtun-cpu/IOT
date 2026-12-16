@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Parking | Quản lý bãi xe</title>
+<style>
+[hidden]{display:none!important}:root{color-scheme:dark;--bg:#0c1420;--panel:#152232;--line:#28394a;--ink:#e9eff6;--muted:#9bafc2;--accent:#55dbc4;--warning:#f0bc73;--error:#ff8c91}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Arial,sans-serif}main{max-width:1160px;margin:auto;padding:26px 20px 40px}header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}h1{font-size:clamp(24px,4vw,34px);margin:0;letter-spacing:-.04em}h2{font-size:18px;margin:0 0 12px}p{margin:5px 0}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--accent);font-weight:700;text-transform:uppercase}.muted{color:var(--muted);font-size:13px}.badge{display:inline-block;padding:6px 10px;border-radius:100px;border:1px solid var(--line);color:var(--muted);font-size:13px}.good{color:var(--accent)}.bad{color:var(--error)}.warn{color:var(--warning)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.number{font-size:29px;font-weight:650;line-height:1.3;letter-spacing:-.04em}.slots{grid-template-columns:1fr 1fr}.slot .number{font-size:22px}.mainrow{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;align-items:start}.camera{aspect-ratio:4/3;background:#080f18;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:8px;color:var(--muted);text-align:center}.camera img{display:none;width:100%;height:100%;object-fit:contain}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button{border:1px solid var(--line);background:#22374a;color:var(--ink);padding:9px 13px;border-radius:7px;font:inherit;cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent);color:#0b2826;font-weight:650}button:disabled{opacity:.5;cursor:default}.statusrow{border-bottom:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}.statusrow:last-child{border:0}.log{max-height:260px;overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:8px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}th{color:var(--muted);font-weight:500}.note{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;color:var(--muted);font-size:13px}.message{min-height:22px;font-size:13px;overflow-wrap:anywhere} @media(max-width:740px){main{padding:17px 12px}.mainrow{grid-template-columns:1fr}.card{padding:12px}.number{font-size:24px}.grid{gap:8px}.slot .number{font-size:18px}.grid .muted{font-size:12px}th,td{padding:6px 4px}}
+
+.managehead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.manageform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.manageform label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:5px}.manageform .wide{grid-column:1/-1}.manageform input,.manageform select{width:100%;background:#0c1420;border:1px solid var(--line);border-radius:7px;color:var(--ink);padding:10px;font:inherit}.manageform input:disabled,.manageform select:disabled{opacity:.6}.tablewrap{overflow-x:auto;max-height:420px;margin-top:10px}.tablewrap table{min-width:650px}.manage .message{margin-top:8px}.manage a{color:var(--accent)}@media(max-width:540px){.manageform{grid-template-columns:1fr}}
+
+.recent-car{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.recent-car .plate{font-size:24px;margin:8px 0}.plate{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.015em}.direction{display:inline-block;border-radius:6px;padding:4px 8px;font-weight:650;white-space:nowrap}.direction.in{background:#163e39;color:#82ebcb}.direction.out{background:#293c5a;color:#b7d5ff}.filter{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.filter select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px;font:inherit}details summary{cursor:pointer;color:var(--muted);font-weight:600}details[open] summary{margin-bottom:12px}
+.remote-controls{margin:14px 0;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.remote-controls h3{margin:0 0 8px;font-size:15px}.remote-controls .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.remote-controls button{min-height:44px}.remote-controls button#gateClose{border-color:#ad5d60;color:#ffadb0;background:#3b252d}.remote-controls button:disabled{opacity:.45;cursor:not-allowed}.remote-controls details{margin-top:10px}.remote-controls .tablewrap{max-height:280px;overflow:auto}.remote-controls p{margin:7px 0;font-size:13px}
+</style>
+</head>
+<body>
+<section id="cloudLogin" class="card" style="max-width:540px;margin:32px auto;padding:24px">
+<h1>Quản lý bãi xe từ xa</h1><p class="muted">Đăng nhập vào broker EMQX đã cấu hình để kết nối laptop tại bãi xe. Thông tin đăng nhập không được lưu trong mã nguồn.</p>
+<form id="cloudForm" class="manageform">
+<label class="wide">Broker EMQX<input id="cloudHost" required autocomplete="off" value="b7096988.ala.asia-southeast1.emqxsl.com" readonly></label>
+<label>Tài khoản MQTT web<input id="cloudUser" required autocomplete="username" value="IOT_WEB"></label>
+<label>Mật khẩu MQTT<input id="cloudPass" type="password" required autocomplete="current-password"></label>
+<label class="wide">Khóa Cloud riêng<input id="cloudKey" type="password" required autocomplete="off" placeholder="Khóa từ XEM_KHOA_CLOUD.bat"></label>
+<button class="primary wide" id="cloudConnect" type="submit">Kết nối</button>
+</form>
+<p id="cloudStatus" class="muted" aria-live="polite">Cần MQTT Cloud và bộ cầu nối tại laptop đang hoạt động.</p>
+</section>
+<button id="cloudLogout" hidden style="position:relative;margin:10px 20px">Đăng xuất Cloud</button>
+<dialog id="cloudPhoto" style="max-width:min(92vw,720px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px"><button id="cloudPhotoClose">Đóng</button><p id="cloudPhotoNote"></p><img id="cloudPhotoImage" style="display:block;max-width:100%;max-height:75vh" alt="Ảnh bãi xe"></dialog>
+<main id="parkingMain" hidden>
+<header><div><div class="eyebrow">SMART PARKING · QUẢN LÝ BÃI XE</div><h1>Bãi giữ xe thông minh</h1><p class="muted">Giám sát chỗ đỗ · Quản lý khách hàng · Lịch sử vào/ra</p></div><span id="broker" class="badge">Đang kết nối hệ thống…</span></header>
+<p id="demoBanner" class="warn" hidden style="margin:0 0 16px;padding:12px;border:1px solid var(--warning);border-radius:8px">CHẾ ĐỘ DEMO – 4h = 60 giây, 8h = 120 giây, 12h = 180 giây; nhắc mỗi 15 giây. Database riêng, phí tính theo phút thật, không dùng để thu phí.</p>
+<section class="grid" aria-label="Thống kê"><div class="card"><div class="muted">Chỗ trống xác nhận (siêu âm)</div><div class="number" id="available">— / 2</div><p class="muted" id="availableNote">Đang chờ dữ liệu cảm biến</p></div><div class="card"><div class="muted">Lượt nhận xe</div><div class="number" id="count_in">—</div><p class="muted">Giao dịch RFID đã xác nhận</p><p class="muted">Qua cổng IR: <span id="ir_count_in">—</span></p></div><div class="card"><div class="muted">Lượt trả xe</div><div class="number" id="count_out">—</div><p class="muted">Giao dịch RFID đã xác nhận</p><p class="muted">Qua cổng IR: <span id="ir_count_out">—</span></p></div></section>
+<p class="muted" style="margin:0 0 14px">Lượt nhận/trả tính toàn bộ lịch sử trong database đang dùng; lượt qua cổng IR tính từ khi bật ESP32.</p>
+<section class="grid slots" aria-label="Ô đỗ"><div class="card slot"><div class="muted">Ô đỗ 01</div><div class="number" id="slot1">Chưa có dữ liệu</div><p class="muted" id="distance1">Khoảng cách: —</p></div><div class="card slot"><div class="muted">Ô đỗ 02</div><div class="number" id="slot2">Chưa có dữ liệu</div><p class="muted" id="distance2">Khoảng cách: —</p></div></section>
+<section class="card" style="margin-bottom:14px"><h2>Giám sát an ninh từng ô</h2><p id="sec1">Ô 1: Chờ dữ liệu</p><p id="sec2">Ô 2: Chờ dữ liệu</p><p class="muted">Cảnh báo sau 15 giây nếu xe rời ô chưa trả RFID. Camera chỉ quan sát.</p><div id="secHistory"></div></section>
+<section class="card manage" style="margin-bottom:14px" aria-label="Quan ly gui xe">
+  <div class="managehead"><div><div class="eyebrow">Quản lý phiên gửi xe</div><h2 style="margin-top:5px">Đăng ký nhận và trả xe</h2><p class="muted">Khách vãng lai: nhân viên lấy thẻ tạm từ kho và quét. Thành viên: quét thẻ cá nhân để tự điền họ tên, SĐT và biển số đã lưu. Kiểm tra lại biển số nếu khách đổi xe. Khi lấy xe, quét lại đúng thẻ đang gửi để tự động trả xe.</p></div><span class="badge" id="activeCount">— / 2 phiên đang mở</span></div>
+  <form id="parkingForm">
+    <div class="manageform">
+      <label class="wide">Lượt quét RFID (trong 5 phút gần nhất)<select id="scanSelect" required><option value="">Chờ quét thẻ…</option></select></label>
+      <label class="wide">Loại thẻ<input id="cardType" readonly value="Chờ quét thẻ"></label>
+      <label>Họ tên chủ xe<input id="customerName" maxlength="100" placeholder="Nhập họ và tên" autocomplete="off"></label>
+      <label>Số điện thoại<input id="customerPhone" type="tel" maxlength="20" placeholder="Nhập số điện thoại" autocomplete="off"></label>
+      <label>Biển số xe<input id="vehiclePlate" maxlength="20" placeholder="VD: 59-A1 123.45" autocomplete="off" style="text-transform:uppercase"></label>
+      <label>Gói gửi xe<select id="packageHours"><option value="4">4 tiếng</option><option value="8">8 tiếng</option><option value="12">12 tiếng</option></select></label>
+      <label>Ô đỗ xe<select id="parkingSlot"><option value="">Chọn đúng ô thực tế</option><option value="1">Ô 1</option><option value="2">Ô 2</option></select></label><label>Phí quá hạn<input value="5.000 đ / phút" readonly></label>
+    </div>
+    <div class="buttons"><button class="primary" type="submit" id="checkIn" disabled>Xác nhận nhận xe</button><button type="button" id="checkOut" disabled>Xác nhận trả xe</button><button type="button" id="registerMember" disabled>Đăng ký thành viên</button><button type="button" id="registerVisitor" disabled>Đăng ký thẻ tạm (trước khi nhập tên)</button></div>
+  </form>
+  <p id="scanInfo" class="muted">Chưa chọn lượt quét.</p><p id="manageMessage" class="message" role="status"></p><p id="latestCheckout" class="message good" role="status"></p>
+  <div class="note">Thời gian bắt đầu khi nhân viên xác nhận nhận xe. Quét lại thẻ đang gửi sau ít nhất 5 giây để tự động trả xe, chốt phí và phát câu tạm biệt. Chỉ quét thẻ đang gửi khi thật sự lấy xe. Nút xác nhận trả xe là phương án xử lý thủ công. Mỗi phút quá hạn bắt đầu tính 5.000 đ. Phiên gửi xe độc lập với lượt IR; barie vẫn theo IR. Nhân viên thu hồi thẻ tạm và xác nhận xe đã rời bãi.</div>
+</section>
+<section class="card manage" style="margin-bottom:14px">
+  <div class="managehead"><div><h2>Danh sách thẻ RFID</h2><p class="muted">Thẻ thành viên gắn hồ sơ cố định; thẻ tạm được cấp lại sau khi thu hồi. Hồ sơ lưu trên máy chủ. Khi đọc tên, lời chào được gửi tới dịch vụ Edge TTS trực tuyến; không gửi SĐT hay UID.</p></div><span id="ttsStatus" class="badge">Kiểm tra bộ đọc tiếng Việt…</span></div>
+  <div class="tablewrap"><table><thead><tr><th>UID</th><th>Loại thẻ</th><th>Họ tên thành viên</th><th>Số điện thoại</th><th>Biển số đăng ký</th><th>Trạng thái</th></tr></thead><tbody id="cardRegistry"><tr><td colspan="6">Chưa đăng ký thẻ</td></tr></tbody></table></div>
+  <p class="muted">Khi quét thẻ mới hoặc thẻ tạm: loa MAX98357A nói “Vui lòng chờ chút”. Khi quét thẻ thành viên: “Xin chào” và tên đã lưu, nếu Edge TTS, Internet và MQTT hoạt động. Khi quét lại thẻ đang gửi để trả xe, loa nói “Tạm biệt quý khách”. OLED hiện họ tên thành viên. Khi không tạo được giọng đọc, ESP32 dùng câu chờ hoặc câu tạm biệt dự phòng nếu đã nhận kết quả trả xe.</p>
+</section>
+<section class="card manage" style="margin-bottom:14px">
+  <div class="managehead"><div><h2>Xe đang gửi</h2><p id="reminderPolicy" class="muted">Nhắc tự động bằng loa MAX98357A từ phút quá hạn thứ 5, lặp mỗi 5 phút.</p></div><span id="reminderModeBadge" class="badge">Nhắc quá hạn: chờ dữ liệu</span></div>
+  <div id="alertInfo" class="muted">Chờ phiên gửi xe đến hạn.</div><p id="buttonReportNote" class="muted">Chờ thao tác SW2.</p>
+  <div class="tablewrap"><table><thead><tr><th>Biển số / Chủ xe</th><th>Gói</th><th>Giờ nhận / hết hạn</th><th>Thời gian</th><th>Phí quá hạn</th><th>Ảnh vào</th></tr></thead><tbody id="activeSessions"><tr><td colspan="6">Chưa có phiên gửi xe</td></tr></tbody></table></div>
+</section>
+<section class="card manage" style="margin-bottom:14px">
+  <h2>Lịch sử các phiên đã trả xe</h2><p class="muted">Giữ lại thông tin và phí đã chốt trong SQLite. Tối đa 100 phiên gần nhất.</p>
+  <div class="tablewrap"><table><thead><tr><th>Biển số / Chủ xe</th><th>Gói</th><th>Nhận xe</th><th>Trả xe</th><th>Phút quá hạn / phí</th><th>Ảnh vào / ra</th></tr></thead><tbody id="closedSessions"><tr><td colspan="6">Chưa có phiên đã trả</td></tr></tbody></table></div>
+</section>
+
+<section class="mainrow"><div class="card"><h2>Camera giám sát trong bãi</h2><p class="muted">Ảnh chụp hai ô đỗ từ camera tại bãi</p><div class="camera"><div id="placeholder">Nhấn Xem ảnh cập nhật hoặc Chụp ảnh<br>để lấy hình ảnh thật</div><img id="camera" alt="Hình ảnh trong bãi"></div><div class="buttons"><button class="primary" id="start">Xem ảnh cập nhật</button><button id="stop">Dừng video</button><button id="preview">Ảnh liên tục</button><button id="capture">Chụp ảnh</button></div><div id="camMessage" class="message muted" aria-live="polite"></div><p class="muted">Hệ thống tự lưu ảnh khi khách quét thẻ. MQTT Cloud chỉ hỗ trợ ảnh JPEG theo yêu cầu, không phát video liên tục. Ảnh chụp thử chỉ để xem.</p></div>
+<div class="card"><h2>Điều hành bãi xe</h2><p class="muted">Tình trạng hoạt động tại cổng</p>
+<div class="statusrow"><span>Hệ thống điều khiển</span><span id="device" class="muted">Chờ kết nối</span></div>
+<div class="statusrow"><span>Barie</span><span id="gate" class="muted">Chưa có dữ liệu</span></div>
+<div class="statusrow"><span>Chế độ barie</span><span id="gateMode" class="muted">—</span></div>
+<div class="remote-controls">
+<h3>Điều khiển barie từ xa</h3>
+<p id="gateRemoteStatus" class="muted" role="status">Đang chờ trạng thái ESP32…</p>
+<div class="buttons"><button type="button" class="primary" id="gateOpen" disabled>Mở barie</button><button type="button" id="gateClose" disabled>Đóng barie</button></div>
+<p id="gateRemoteMessage" class="muted" aria-live="polite"></p>
+<p class="muted">Phải có người giám sát tại cổng và xác nhận khu vực thông thoáng trước khi điều khiển. IR được ưu tiên; về AUTO sau 5 giây không có lệnh mới. Trạng thái là lệnh PWM, không phải cảm biến vị trí cơ khí.</p>
+<details id="gateLogDetails" hidden><summary>Lịch sử điều khiển từ xa</summary><div class="tablewrap"><table><thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Lệnh</th><th>Kết quả</th></tr></thead><tbody id="gateLogs"></tbody></table></div></details>
+</div>
+<div class="statusrow"><span>Đầu đọc thẻ</span><span id="rfid_status" class="muted">—</span></div>
+<div class="statusrow"><span>Loa thông báo</span><span id="speaker" class="muted">—</span></div>
+<div class="statusrow"><span>Nhắc quá hạn tự động</span><span id="reminderEnabled" class="muted">—</span></div>
+<div class="statusrow"><span>Đọc phí theo yêu cầu</span><span id="buttonReport" class="muted">—</span></div>
+<p class="muted">SW1: chuyển trang kiểm tra OLED. SW2: mở/đóng barie tay, tự về AUTO sau 5 giây không nhấn.</p>
+<div class="recent-car"><div class="eyebrow">Giao dịch gần nhất</div><div class="plate" id="lastPlate">—</div><strong id="lastDirection">Chưa có giao dịch</strong><p id="lastOwner" class="muted"></p><p id="lastTime" class="muted"></p><p id="lastFee" class="muted"></p></div>
+</div></section>
+<section class="card manage" style="margin-top:14px"><div class="managehead"><div><h2>Lịch sử xe vào / ra</h2><p class="muted">Hiển thị giao dịch nhận xe hoặc trả xe đã xác nhận và ảnh quét thẻ tương ứng.</p></div><label class="filter">Lọc hướng <select id="historyFilter"><option value="ALL">Tất cả</option><option value="IN">Xe vào</option><option value="OUT">Xe ra</option></select></label></div>
+<div class="tablewrap"><table><thead><tr><th>Thời gian</th><th>Biển số xe</th><th>Chủ xe</th><th>Hướng</th><th>Phí quá hạn</th><th>Ảnh</th></tr></thead><tbody id="historyLog"><tr><td colspan="6" class="muted">Chưa có giao dịch</td></tr></tbody></table></div><p id="historyMessage" class="muted"></p><p class="muted">Hướng vào/ra ở đây theo giao dịch nhận/trả; lượt nhận/trả phía trên tính từ giao dịch đã lưu; lượt qua cổng IR được đếm riêng.</p></section>
+<details class="card" style="margin-top:14px"><summary>Kiểm tra kỹ thuật (dành cho người quản trị)</summary><p class="muted">Camera: qua MQTT Cloud · Nhật ký truyền thông phục vụ kiểm tra lỗi.</p>
+<div class="statusrow"><span>UID gần nhất</span><span id="rfid" class="muted">—</span></div><div class="statusrow"><span>MQTT test</span><span id="test" class="muted">—</span></div><div class="buttons"><button id="sendTest" disabled>Kiểm tra ESP32</button><button id="playVoice" disabled>Thử loa (câu chờ)</button><button id="stopVoice" disabled>Dừng loa</button></div><div id="testMessage" class="message muted" aria-live="polite"></div><div class="log"><table><thead><tr><th>Giờ</th><th>Topic</th><th>Dữ liệu</th></tr></thead><tbody id="log"><tr><td colspan="3" class="muted">Chờ bản tin…</td></tr></tbody></table></div></details>
+<div class="note">Bộ đếm IR trên ESP32 về 0 khi khởi động lại; lượt nhận/trả RFID được tính từ toàn bộ phiên gửi đã lưu trong SQLite, không reset khi ESP32 khởi động lại. Ô đỗ chưa xác định khi siêu âm mất ECHO hoặc chưa ổn định. Điều khiển từ xa qua MQTT TLS và mã hóa AES-GCM. Chỉ vận hành mô hình có giám sát tại cổng. Không mở cổng MQTT nội bộ ra Internet.</div>
+</main>
+<script>
+/* Minimal MQTT 3.1.1 QoS 0 over WSS for a single private EMQX deployment.
+   No external JS dependencies. Never stores credentials/keys in browser storage. */
+(() => {
+"use strict";
+const topic = "parkingremote/v1", requestTopic = topic + "/request", responsePrefix = topic + "/response/";
+const te = new TextEncoder(), td = new TextDecoder(), nativeFetch = window.fetch.bind(window);
+const randomHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2,"0")).join("");
+function concat(...parts) { const out = new Uint8Array(parts.reduce((n,p)=>n+p.length,0)); let off=0; for(const p of parts){out.set(p,off);off+=p.length;} return out; }
+function utf(s){const b=te.encode(s);if(b.length>65535)throw Error("Dữ liệu quá dài");return concat(Uint8Array.of(b.length>>8,b.length&255),b);}
+function packet(type, payload) {let n=payload.length,rl=[];do{let b=n%128;n=Math.floor(n/128);if(n)b|=128;rl.push(b);}while(n);return concat(Uint8Array.of(type,...rl),payload);}
+function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
+function unb64(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+const get=id=>document.getElementById(id);
+let ws=null, sid=null, key=null, epoch=null, ready=false, timer=null, rx=new Uint8Array(0), pending=new Map(), connecting=false;
+function status(text){get("cloudStatus").textContent=text;}
+function failAll(err){for(const [id,p] of pending){clearTimeout(p.timeout);p.reject(err);}pending.clear();}
+function close(message="Đã ngắt MQTT Cloud") {
+  ready=false; connecting=false; epoch=null; key=null; sid=null; clearInterval(timer);
+  failAll(Error(message)); if(ws){let x=ws;ws=null;try{x.close();}catch{}}
+  get("parkingMain").hidden=true;get("cloudLogin").hidden=false;get("cloudLogout").hidden=true;
+  get("cloudConnect").disabled=false;status(message);
+}
+function send(p){if(!ws||ws.readyState!==WebSocket.OPEN)throw Error("MQTT Cloud chưa kết nối");ws.send(p);}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:te.encode(requestTopic)},key,te.encode(JSON.stringify(obj))));
+  return te.encode(JSON.stringify({v:1,iv:b64(iv),ct:b64(ct)}));
+}
+async function openMessage(payload, t){
+  const session = sid, k = key;
+  if(!k || t !== responsePrefix + session) return;
+  try{
+    const box=JSON.parse(td.decode(payload));if(box.v!==1)return;
+    const iv=unb64(box.iv);if(iv.length!==12)return;
+    const d=JSON.parse(td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:te.encode(t)},k,unb64(box.ct))));
+    if(sid!==session||d.sid!==session||!pending.has(d.id))return;
+    const p=pending.get(d.id);pending.delete(d.id);clearTimeout(p.timeout);
+    if(typeof d.epoch!=="string"||!/^[a-f0-9]{32}$/.test(d.epoch)||!Number.isInteger(d.status)||d.status<200||d.status>599) {
+      p.reject(Error("Phản hồi không hợp lệ"));return;
+    }
+    epoch=d.epoch;
+    const typ=["application/json","image/jpeg","text/plain"].includes(d.type)?d.type:"text/plain";
+    p.resolve(new Response(unb64(d.data),{status:d.status,headers:{"Content-Type":typ}}));
+  }catch(e){/* malformed, unauthorized or invalid AEAD response: fail closed */}
+}
+function handle(type, p){
+  switch(type>>4) {
+    case 2:
+      if(p.length!==2||p[1]!==0){close("MQTT từ chối kết nối: "+(p[1]??"?"));return;}
+      send(packet(0x82,concat(Uint8Array.of(0,1),utf(responsePrefix+sid),Uint8Array.of(0))));break;
+    case 9:
+      if(p.length!==3||p[0]!==0||p[1]!==1||p[2]!==0){close("Không được cấp quyền Subscribe. Kiểm tra ACL.");return;}
+      ready=true;
+      status("MQTT đã kết nối. Đang xác thực mã Cloud và Flask…");
+      rpc("/api/state",{method:"GET"}).then(r=>{
+        if(!r.ok)throw Error("HTTP "+r.status);
+        get("cloudLogin").hidden=true;get("parkingMain").hidden=false;get("cloudLogout").hidden=false;
+        get("cloudPass").value="";get("cloudKey").value="";connecting=false;
+        status("Đã kết nối MQTT Cloud; dữ liệu trực tiếp từ laptop.");
+      }).catch(e=>close("Không nhận được dữ liệu xác thực từ laptop. Kiểm tra gateway, ACL, khóa Cloud và Flask."));
+      break;
+    case 3: {
+      if((type&0x06)!==0||p.length<2||(type&1))return;
+      const n=p[0]*256+p[1];if(n>p.length-2)return;
+      const t=td.decode(p.subarray(2,2+n));
+      void openMessage(p.subarray(2+n),t);break;
+    }
+    case 13: break;
+    default: break;
+  }
+}
+function receive(data){
+  rx=concat(rx,new Uint8Array(data));if(rx.length>2*1024*1024){close("Gói MQTT vượt giới hạn");return;}
+  while(rx.length>=2){
+    let pos=1,mult=1,n=0,b=0,complete=false;
+    for(let i=0;i<4;i++){if(pos>=rx.length)return;b=rx[pos++];n+=(b&127)*mult;if(!(b&128)){complete=true;break;}mult*=128;}
+    if(!complete||n>2*1024*1024){close("Gói MQTT sai định dạng");return;}
+    if(rx.length<pos+n)return;
+    const type=rx[0],payload=rx.slice(pos,pos+n);rx=rx.slice(pos+n);handle(type,payload);
+  }
+}
+async function connect(){
+  if(connecting)return;
+  if(!window.isSecureContext||!crypto.subtle){status("Mở trang HTTPS, không dùng file HTML trực tiếp.");return;}
+  const host=get("cloudHost").value.trim().toLowerCase(), user=get("cloudUser").value.trim(), password=get("cloudPass").value;
+  if(!/^[a-z0-9][a-z0-9.-]+[a-z0-9]$/.test(host)||host.includes("..")||!user||!password){status("Nhập hostname EMQX, tài khoản và mật khẩu MQTT.");return;}
+  let raw;
+  try{raw=unb64(get("cloudKey").value.trim());if(raw.length!==32)throw Error();key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]);raw.fill(0);}
+  catch{status("Khóa Cloud không hợp lệ. Dùng khóa Base64 từ XEM_KHOA_CLOUD.bat.");return;}
+  connecting=true;get("cloudConnect").disabled=true;sid=randomHex();rx=new Uint8Array(0);
+  status("Đang thiết lập kết nối WSS bảo mật…");
+  const sock=new WebSocket("wss://"+host+":8084/mqtt","mqtt");ws=sock;sock.binaryType="arraybuffer";
+  const connectTimeout=setTimeout(()=>{if(ws===sock&&connecting)close("Kết nối MQTT quá thời gian; kiểm tra deployment, ACL và gateway.");},20000);
+  sock.onopen=()=>{
+    if(ws!==sock)return;
+    // Protocol name, version 4, clean session + username/password, keepalive=30 sec
+    send(packet(0x10,concat(utf("MQTT"),Uint8Array.of(4,0xC2,0,30),utf("pm-"+sid.slice(0,18)),utf(user),utf(password))));
+    timer=setInterval(()=>{try{send(Uint8Array.of(0xC0,0));}catch{close();}},15000);
+  };
+  sock.onmessage=e=>{if(ws===sock)receive(e.data);};
+  sock.onerror=()=>{if(ws===sock)close("Lỗi kết nối WSS. Kiểm tra hostname/port 8084.");};
+  sock.onclose=()=>{clearTimeout(connectTimeout);if(ws===sock)close("Mất kết nối MQTT Cloud.");};
+}
+async function rpc(path, options={}){
+  if(!ready||!key||!sid)throw Error("Chưa kết nối MQTT Cloud");
+  if(pending.size>=8)throw Error("Quá nhiều yêu cầu đang chờ");
+  const method=(options.method||"GET").toUpperCase(), id=randomHex(), session=sid;
+  const message={id,sid:session,method,path,iat:Date.now(),epoch,body:options.body?JSON.parse(options.body):{}};
+  const data=await seal(message);
+  if(sid!==session||!ready)throw Error("Kết nối đã đổi");
+  const sig=options.signal;
+  if(sig?.aborted)throw new DOMException("Aborted","AbortError");
+  return new Promise((resolve,reject)=>{
+    const clear=()=>{let p=pending.get(id);if(p){clearTimeout(p.timeout);pending.delete(id);}};
+    const abort=()=>{clear();reject(new DOMException("Aborted","AbortError"));};
+    const timeout=setTimeout(()=>{clear();sig?.removeEventListener("abort",abort);reject(Error("Hết thời gian chờ Cloud. Kiểm tra trạng thái trước khi thực hiện lại."));},11000);
+    pending.set(id,{timeout,resolve:r=>{sig?.removeEventListener("abort",abort);resolve(r);},reject:e=>{sig?.removeEventListener("abort",abort);reject(e);}});
+    sig?.addEventListener("abort",abort,{once:true});
+    try{send(packet(0x30,concat(utf(requestTopic),data)));}catch(e){clear();sig?.removeEventListener("abort",abort);reject(e);}
+  });
+}
+window.fetch=function(path,opts){return typeof path==="string"&&path.startsWith("/api/")?rpc(path,opts):nativeFetch(path,opts);};
+document.addEventListener("DOMContentLoaded",()=>{
+  get("cloudForm").onsubmit=e=>{e.preventDefault();connect().catch(e=>close(e.message));};
+  get("cloudLogout").onclick=()=>{close();location.reload();};
+  // Photo routes must go through the same encrypted MQTT transport instead of HTTP navigation.
+  document.addEventListener("click",async e=>{
+    const a=e.target.closest("a");if(!a)return;const path=a.getAttribute("href")||"";
+    if(!path.startsWith("/api/"))return;e.preventDefault();
+    const d=get("cloudPhoto"), image=get("cloudPhotoImage"), note=get("cloudPhotoNote");
+    d.showModal();note.textContent="Đang tải ảnh…";image.removeAttribute("src");
+    try{const r=await rpc(path);if(!r.ok)throw Error("Không lấy được ảnh");const blob=await r.blob();
+      if(blob.type!=="image/jpeg")throw Error("Ảnh không hợp lệ");
+      if(image.dataset.url)URL.revokeObjectURL(image.dataset.url);
+      image.dataset.url=URL.createObjectURL(blob);image.src=image.dataset.url;note.textContent="";
+    }catch(e){note.textContent=e.message;}
+  });
+  get("cloudPhotoClose").onclick=()=>get("cloudPhoto").close();
+  get("cloudPhoto").addEventListener("close",()=>{const im=get("cloudPhotoImage");if(im.dataset.url){URL.revokeObjectURL(im.dataset.url);delete im.dataset.url;}im.removeAttribute("src");});
+});
+})();
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const cameraIp="Camera tại laptop";
+const cam=$('camera'); let mode='off', snapshotUrl=null, generation=0, pending=null;
+function clearImage(){cam.removeAttribute('src');if(snapshotUrl){URL.revokeObjectURL(snapshotUrl);snapshotUrl=null;}cam.style.display='none';$('placeholder').style.display='block';}
+function stopCamera(){mode='off';generation++;if(pending){pending.abort();pending=null;}clearImage();}
+function showImage(src){$('placeholder').style.display='none';cam.style.display='block';cam.src=src;}
+$('start').onclick=()=>{stopCamera();mode='preview';$('camMessage').textContent='Đang yêu cầu ảnh từ camera…';loadSnapshot(generation,true);};
+$('stop').onclick=()=>{stopCamera();$('camMessage').textContent='Đã dừng video.';};
+cam.onload=()=>{if(mode==='live')$('camMessage').textContent='Đang xem video qua Flask.';};
+cam.onerror=()=>{if(mode!=='off'){const previous=mode;stopCamera();$('camMessage').textContent=previous==='live'?'Không mở được luồng video. Thử nút Ảnh liên tục hoặc xem lỗi [CAMERA STREAM] trong CMD.':'Không tải được ảnh JPEG. Kiểm tra camera.';}};
+async function loadSnapshot(token, repeat){
+  if(token!==generation)return;
+  const controller=new AbortController();pending=controller;
+  const timeout=setTimeout(()=>controller.abort(),9000);
+  try{
+    const r=await fetch('/api/camera/snapshot',{cache:'no-store',signal:controller.signal});
+    if(!r.ok){let message='Không lấy được ảnh (HTTP '+r.status+').';try{message=(await r.json()).error||message;}catch{}throw Error(message);}
+    const blob=await r.blob();
+    if(token!==generation)return;
+    const old=snapshotUrl;snapshotUrl=URL.createObjectURL(blob);showImage(snapshotUrl);
+    if(old)URL.revokeObjectURL(old);
+    $('camMessage').textContent=repeat?'Đang cập nhật ảnh JPEG liên tục (không phải video mượt).':'Đã nhận ảnh JPEG từ camera.';
+  }catch(e){if(token!==generation)return;stopCamera();$('camMessage').textContent=e.name==='AbortError'?'Camera phản hồi quá chậm. Kiểm tra IP, nguồn và Wi-Fi.':e.message;return;}
+  finally{clearTimeout(timeout);if(pending===controller)pending=null;}
+  if(repeat&&token===generation)setTimeout(()=>loadSnapshot(token,true),4000);
+}
+$('capture').onclick=()=>{stopCamera();mode='snapshot';$('camMessage').textContent='Đang lấy ảnh…';loadSnapshot(generation,false);};
+$('preview').onclick=()=>{stopCamera();mode='preview';$('camMessage').textContent='Đang lấy ảnh liên tục…';loadSnapshot(generation,true);};
+window.addEventListener('pagehide',stopCamera);
+function updateField(id, text, tone=''){const el=$(id);el.textContent=text;el.className=(id.startsWith('slot')||['available','count_in','count_out'].includes(id)?'number':'muted')+(tone?' '+tone:'');}
+function parseStatus(m, gate=false){
+  if(!m)return ['Chưa có dữ liệu',''];
+  const v=m.value.trim().toLowerCase();
+  if(v==='1')return [gate?'Đang mở':'Có xe','warn'];
+  if(v==='0')return [gate?'Đang đóng':'Còn trống','good'];
+  if(v==='unknown')return ['Chưa xác định','warn'];
+  if(v==='error')return ['Lỗi PWM','bad'];
+  return [m.value,''];
+}
+// Every sensor/counter must have fresh telemetry of its own; the heartbeat
+// alone does not prove the last measurement is current.
+function freshField(d,id){
+  const m=d.messages?.[id];
+  return d.device_recent && m && !m.retained && Number.isFinite(m.age) && m.age < 25 ? m : null;
+}
+function renderAvailability(d){
+  const slots=['slot1','slot2'].map(id=>freshField(d,id)?.value?.trim());
+  const free=slots.filter(v=>v==='0').length;
+  const unknown=slots.filter(v=>v!=='0'&&v!=='1').length;
+  updateField('available',unknown===2?'— / 2':free+' / 2',unknown?'warn':'good');
+  $('availableNote').textContent=unknown===2?'Chưa xác định cả 2 ô':unknown?`${free} ô xác nhận trống · ${unknown} ô chưa xác định`:`${free} ô trống · ${2-free} ô có xe`;
+}
+let gateRequestBusy=false, gateReady=false, gateEnabled=false;
+const gateResults={OK:'Đã thực hiện PWM',BLOCKED:'Bị chặn an toàn',PWM_ERROR:'Lỗi PWM',EXPIRED:'Hết hạn',TIMEOUT:'Chưa xác nhận',OFFLINE:'Mất kết nối',SEND_ERROR:'Lỗi gửi',PENDING:'Đang gửi',UNKNOWN_AFTER_RESTART:'Chưa rõ sau khởi động'};
+function enableGateButtons(){ $('gateOpen').disabled=$('gateClose').disabled=!gateReady||gateRequestBusy; }
+function renderRemoteGate(d){
+  gateEnabled=Boolean(d.gate_control?.enabled);
+  const g=freshField(d,'gate')?.value;
+  gateReady=gateEnabled&&Boolean(d.gate_control?.ready)&&Boolean(d.device_recent)&&(g==='0'||g==='1');
+  $('gateRemoteStatus').textContent=!gateEnabled?'Chạy Web Server với --remote để bật.':d.gate_control?.busy?'Đang đợi xác nhận ESP32…':gateReady?'Sẵn sàng điều khiển':'Chờ kết nối hoặc dữ liệu mới từ ESP32';
+  $('gateLogDetails').hidden=!gateEnabled;
+  enableGateButtons();
+}
+async function loadGateHistory(){
+  if(!gateEnabled)return;
+  const table=$('gateLogs');
+  try{
+    const r=await fetch('/api/gate/history',{cache:'no-store'});
+    if(!r.ok)throw Error();
+    const d=await r.json();
+    table.replaceChildren();
+    for(const row of d.logs||[]){
+      const tr=table.insertRow();
+      for(const value of [row.created,row.actor,row.command==='OPEN'?'Mở':'Đóng',gateResults[row.status]||row.status])tr.insertCell().textContent=value;
+    }
+    if(!table.rows.length){const c=table.insertRow().insertCell();c.colSpan=4;c.textContent='Chưa có lệnh.';}
+  }catch{table.replaceChildren();const c=table.insertRow().insertCell();c.colSpan=4;c.textContent='Không tải được nhật ký.';}
+}
+async function commandGate(command){
+  if(!gateReady||gateRequestBusy)return;
+  if(!confirm('Có người tại cổng xác nhận barie và khu vực đã an toàn?'))return;
+  const action=command==='OPEN'?'mở':'đóng';
+  if(!confirm('Đã quan sát camera và xác nhận khu vực cổng an toàn? Gửi lệnh '+action+' barie?'))return;
+  gateRequestBusy=true;gateReady=false;enableGateButtons();
+  const msg=$('gateRemoteMessage');msg.className='muted';msg.textContent='Đang gửi lệnh, chờ xác nhận ESP32…';
+  try{
+    const r=await fetch('/api/gate',{method:'POST',headers:{'Content-Type':'application/json','X-Parking-Request':'gate'},body:JSON.stringify({command}),cache:'no-store'});
+    const d=await r.json();
+    msg.className=r.ok&&d.status==='OK'?'good':'warn';
+    msg.textContent=(d.message||d.error||'Không có xác nhận.')+(d.status==='OK'?' Trạng thái PWM: '+(d.gate==='OPEN'?'mở':d.gate==='CLOSED'?'đóng':'chưa rõ')+'.':'');
+  }catch{msg.className='warn';msg.textContent='Mất phản hồi. Không tự gửi lại; kiểm tra camera và trạng thái barie trước.';}
+  finally{gateRequestBusy=false;gateReady=false;enableGateButtons();loadGateHistory();}
+}
+$('gateOpen').onclick=()=>commandGate('OPEN');
+$('gateClose').onclick=()=>commandGate('CLOSE');
+$('gateLogDetails').addEventListener('toggle',()=>{if($('gateLogDetails').open)loadGateHistory();});
+function render(d){
+  renderRemoteGate(d);
+  $('broker').textContent=d.broker?'Hệ thống: đã kết nối':'Hệ thống: mất kết nối';
+  $('broker').className='badge '+(d.broker?'good':'bad');$('broker').title=d.broker_note;
+  $('sendTest').disabled=!d.broker;$('playVoice').disabled=$('stopVoice').disabled=!d.device_recent;
+  updateField('device',d.device_recent?'Đang hoạt động':'Mất kết nối / chờ dữ liệu',d.device_recent?'good':'warn');
+  const m=d.messages;
+  for(const id of ['slot1','slot2','gate']){
+    const field=freshField(d,id);
+    const [text,tone]=parseStatus(field,id==='gate');
+    updateField(id,field?text:'Chưa có dữ liệu mới',field?tone:'warn');
+  }
+  const gm=freshField(d,'gate_mode')?.value, rm=freshField(d,'reminder_enabled')?.value;
+  const report=freshField(d,'button_report')?.value;
+  updateField('gateMode',gm==='MANUAL'?'Thủ công':gm==='AUTO'?'Tự động':'—',gm==='MANUAL'?'warn':gm==='AUTO'?'good':'muted');
+  updateField('reminderEnabled',rm==='ON'?'Đang bật':rm==='OFF'?'Đang tắt':'—',rm==='ON'?'good':rm==='OFF'?'warn':'muted');
+  $('reminderModeBadge').textContent=rm==='ON'?'Nhắc tự động: Bật':rm==='OFF'?'Nhắc tự động: Tắt':'Nhắc quá hạn: chờ dữ liệu';
+  $('reminderModeBadge').className='badge '+(rm==='ON'?'good':rm==='OFF'?'warn':'');
+  updateField('buttonReport',report?.endsWith('|PENDING')?'Đang xử lý':report?.endsWith('|IDLE')?'Sẵn sàng':'—',report?.endsWith('|PENDING')?'warn':'muted');
+  renderAvailability(d);
+  for(const id of ['count_in','count_out']){
+    const v=freshField(d,id)?.value;
+    $('ir_'+id).textContent=typeof v==='string'&&/^\d+$/.test(v)?v:'—';
+  }
+  for(const id of ['test','rfid'])updateField(id,d.device_recent&&m[id]?m[id].value:'—');
+  updateField('rfid_status',d.device_recent&&m.rfid_status?(m.rfid_status.value==='OK'?'Sẵn sàng':'Lỗi / kiểm tra dây'):'—');
+  updateField('speaker',d.device_recent&&m.speaker?(m.speaker.value==='PLAYING'?'Đang phát':'Đang dừng'):'—');
+  for(const id of ['distance1','distance2']){
+    const field=freshField(d,id);const v=field?Number(field.value):-2;
+    $(id).textContent='Khoảng cách: '+(v>=0?v+' cm':v===-1?'Mất ECHO':v===-3?'Ngoài dải':'—');
+  }
+  const log=$('log');log.replaceChildren();
+  if(!d.recent.length){const tr=log.insertRow();const td=tr.insertCell();td.colSpan=3;td.textContent='Chờ bản tin…';}
+  else for(const x of d.recent){const tr=log.insertRow();for(const v of [x.time,x.topic,x.value])tr.insertCell().textContent=v;}
+}
+const photoLabels={PENDING:'Đang chụp',FAILED:'Không lấy được ảnh',STALE:'Sự kiện cũ, không chụp',NOT_REQUESTED:'—',INTERRUPTED:'Chụp bị gián đoạn'};
+let historyEvents=[];
+function displayHistory(){
+  const log=$('historyLog');log.replaceChildren();
+  const events=historyEvents.filter(e=>$('historyFilter').value==='ALL'||e.direction===$('historyFilter').value);
+  if(!events.length){const td=log.insertRow().insertCell();td.colSpan=6;td.textContent='Chưa có giao dịch phù hợp';td.className='muted';}
+  for(const e of events){
+    const tr=log.insertRow();tr.insertCell().textContent=localTime(e.time);
+    const plate=tr.insertCell();plate.textContent=e.plate||'Chưa có biển số';plate.className='plate';
+    const owner=tr.insertCell();owner.textContent=e.name||'—';owner.append(document.createElement('br'));const type=document.createElement('small');type.textContent=cardLabel(e.card_type);type.className='muted';owner.append(type);
+    const dir=document.createElement('span');dir.className='direction '+(e.direction==='IN'?'in':'out');dir.textContent=e.direction==='IN'?'Xe vào':'Xe ra';tr.insertCell().append(dir);
+    tr.insertCell().textContent=e.direction==='OUT'?(e.fee==null?'Chưa có dữ liệu':money(e.fee)):'—';
+    photoLink(tr.insertCell(),e.id,e.photo_state,'Xem ảnh');
+  }
+  $('historyMessage').textContent='Hiển thị '+events.length+' / '+historyEvents.length+' giao dịch gần nhất (tối đa 100).';
+  const latest=historyEvents[0];
+  $('lastPlate').textContent=latest?(latest.plate||'Chưa có biển số'):'—';
+  $('lastDirection').textContent=latest?(latest.direction==='IN'?'Đã nhận xe · Xe vào':'Đã trả xe · Xe ra'):'Chưa có giao dịch';
+  $('lastDirection').className=latest?(latest.direction==='IN'?'good':'') : '';
+  $('lastOwner').textContent=latest?latest.name+' · '+cardLabel(latest.card_type):'';
+  $('lastTime').textContent=latest?localTime(latest.time):'';
+  $('lastFee').textContent=latest?.direction==='OUT'?'Phí quá hạn đã chốt: '+(latest.fee==null?'Chưa có dữ liệu':money(latest.fee)):'';
+}
+$('historyFilter').onchange=displayHistory;
+async function pollHistory(){
+  try{const r=await fetch('/api/history',{cache:'no-store'});if(!r.ok)throw Error();const data=await r.json();historyEvents=data.events;displayHistory();}
+  catch(e){$('historyMessage').textContent='Không tải được lịch sử.';}
+  finally{setTimeout(pollHistory,12000);}
+}
+async function speakerCommand(command){
+  try{
+    const r=await fetch('/api/speaker',{method:'POST',headers:{'X-Parking-Request':'speaker','Content-Type':'application/json'},body:JSON.stringify({command})});
+    const d=await r.json();$('testMessage').textContent=r.ok?'Đã gửi lệnh loa, chờ trạng thái ESP32.':d.error;
+  }catch(e){$('testMessage').textContent='Lỗi gửi lệnh loa.';}
+}
+$('playVoice').onclick=()=>speakerCommand('PLAY');$('stopVoice').onclick=()=>speakerCommand('STOP');
+async function poll(){try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw Error();render(await r.json());}catch(e){gateReady=false;enableGateButtons();$('gateRemoteStatus').textContent='Web Server mất kết nối';$('broker').textContent='Web Server: mất kết nối';$('broker').className='badge bad';$('sendTest').disabled=true;$('playVoice').disabled=$('stopVoice').disabled=true;renderAvailability({device_recent:false,messages:{}});for(const id of ['slot1','slot2','gate'])updateField(id,'Chưa có dữ liệu mới','warn');for(const id of ['distance1','distance2'])$(id).textContent='Khoảng cách: —';for(const id of ['ir_count_in','ir_count_out'])$(id).textContent='—';}finally{setTimeout(poll,2500);}}
+$('sendTest').onclick=async()=>{try{const r=await fetch('/api/test',{method:'POST',headers:{'X-Parking-Request':'test'}});const d=await r.json();$('testMessage').textContent=r.ok?'Đã gửi lệnh thử. Kiểm tra Serial Monitor.':d.error;}catch(e){$('testMessage').textContent='Lỗi gửi lệnh.';}};
+poll();pollHistory();
+// Session administration, isolated from the original live camera and MQTT UI.
+let managementScans=[], selectedScan='', managementBusy=false, managementHealthy=false, latestScan='';
+const cardLabel=t=>({MEMBER:'Thành viên',VISITOR:'Vãng lai / thẻ tạm',UNREGISTERED:'Thẻ mới / chưa đăng ký'}[t]||'—');
+const money=n=>new Intl.NumberFormat('vi-VN').format(n)+' đ';
+const localTime=n=>new Date(n*1000).toLocaleString('vi-VN',{hour12:false});
+const duration=n=>{n=Math.max(0,Math.floor(n));return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');};
+function currentScan(){return managementScans.find(s=>s.id===$('scanSelect').value);}
+function updateScanForm(){
+  const s=currentScan();
+  const fingerprint=s ? s.id+'|'+s.card_type+'|'+(s.active_session||'') : '';
+  if(fingerprint!==selectedScan){selectedScan=fingerprint;$('customerName').value=s?.name||'';$('customerPhone').value=s?.phone||'';$('vehiclePlate').value=s?.plate||'';}
+  const open=!!s?.active_session, member=s?.card_type==='MEMBER', ready=managementHealthy&&!managementBusy&&!!s;
+  $('cardType').value=s?cardLabel(s.card_type):'Chờ quét thẻ';
+  $('checkIn').disabled=!ready||open;
+  $('checkOut').disabled=!ready||!open;
+  $('registerMember').disabled=!ready||open||member;
+  $('registerVisitor').disabled=!ready||open||s?.card_type!=='UNREGISTERED';
+  for(const id of ['customerName','customerPhone'])$(id).disabled=!ready||open||member;
+  $('packageHours').disabled=!ready||open; $('parkingSlot').disabled=!ready||open;
+  $('vehiclePlate').disabled=!ready||open;
+  $('scanInfo').textContent=s?('UID: '+s.uid+(open?' · Đang gửi xe; nếu mới nhận, chờ 5 giây rồi quét lại để trả xe. Có thể xác nhận thủ công.':member?' · Hồ sơ tự điền. Kiểm tra biển số, chọn gói và xác nhận.':' · Nhập thông tin khách mới, chọn gói. Nếu cấp thẻ cá nhân, nhấn Đăng ký thành viên.')):'Chưa chọn lượt quét. Nhân viên lấy thẻ tạm hoặc khách quét thẻ cá nhân.';
+}
+$('scanSelect').onchange=updateScanForm;
+function photoLink(td,id,status,label){
+  if(status==='SAVED'){
+    const a=document.createElement('a');a.href='/api/history/'+encodeURIComponent(id)+'/photo';a.target='_blank';a.rel='noopener';a.textContent=label;a.style.color='var(--accent)';td.appendChild(a);
+  }else{td.append(document.createTextNode(label+': '+(photoLabels[status]||'Chưa có ảnh')));}
+}
+function ownerCell(row,s){const td=row.insertCell();const title=document.createElement('strong');title.className='plate';title.textContent=s.plate||'Chưa có biển số';td.append(title,document.createElement('br'),document.createTextNode(s.name),document.createElement('br'),document.createTextNode(s.phone),document.createElement('br'),document.createTextNode(cardLabel(s.card_type)),document.createElement('br'),document.createTextNode(s.slot?'Ô '+s.slot:'Chưa gán ô'));}
+function emptyTable(t,msg){const c=t.insertRow().insertCell();c.colSpan=6;c.textContent=msg;c.className='muted';}
+function renderTransactionTotals(totals){
+  updateField('count_in',Number.isSafeInteger(totals?.received)&&totals.received>=0?String(totals.received):'—');
+  updateField('count_out',Number.isSafeInteger(totals?.returned)&&totals.returned>=0?String(totals.returned):'—');
+}
+function renderManagement(data){
+  managementHealthy=true;
+  for(const n of [1,2]){const s=data.security?.slots?.[n];const el=$('sec'+n);el.textContent='Ô '+n+': '+(s?.text||'Chờ dữ liệu');el.className=s?.alarm?'bad':s?.waiting?'warn':'muted';}
+  const sh=$('secHistory');sh.replaceChildren();for(const e of data.security?.alerts||[]){const p=document.createElement('p');p.textContent=localTime(e.created)+' · Ô '+e.slot+' · '+e.message+' · Loa: '+e.voice; if(e.photo==='SAVED'){const a=document.createElement('a');a.href='/api/security/photo/'+e.id;a.textContent=' Xem ảnh';a.target='_blank';a.rel='noopener';p.append(a);}sh.append(p);}
+
+  renderTransactionTotals(data.totals);
+  $('demoBanner').hidden=!data.demo;
+  $('reminderPolicy').textContent=data.demo?'DEMO: nhắc lần đầu sau 15 giây quá hạn, lặp mỗi 15 giây.':'Nhắc tự động bằng loa MAX98357A từ phút quá hạn thứ 5, lặp mỗi 5 phút.';
+  $('alertInfo').textContent=data.reminder_note||'Chờ phiên đến hạn.';
+  $('buttonReportNote').textContent=data.button_report_note||'Chờ thao tác SW2.';
+  for(const opt of $('packageHours').options){opt.textContent=opt.value+' tiếng'+(data.demo?' (demo '+Number(opt.value)*15+' giây)':'');}
+  const previous=$('scanSelect').value;managementScans=data.scans;
+  const sel=$('scanSelect');sel.replaceChildren(new Option(data.scans.length?'Chọn lượt quét RFID':'Chờ quét thẻ…',''));
+  for(const s of data.scans)sel.add(new Option(s.uid+' · '+s.event_time.replace('T',' ').slice(11,19)+(s.active_session?' · Đang gửi':''),s.id));
+  const newest=data.scans[0]?.id||'';
+  // New scan selects automatically; otherwise keep explicit operator selection.
+  if(newest&&newest!==latestScan)sel.value=newest;
+  else if(data.scans.some(s=>s.id===previous))sel.value=previous;
+  else if(data.scans.length===1)sel.value=newest;
+  latestScan=newest;
+  $('ttsStatus').textContent=data.tts_ready?'Bộ đọc tên: sẵn sàng':'Edge TTS chưa sẵn sàng – có câu chờ dự phòng';
+  $('ttsStatus').className='badge '+(data.tts_ready?'good':'warn');
+  const registry=$('cardRegistry');registry.replaceChildren();
+  if(!data.cards.length){const td=registry.insertRow().insertCell();td.colSpan=6;td.textContent='Chưa đăng ký thẻ. Quét thẻ mới để bắt đầu.';}
+  for(const card of data.cards){const row=registry.insertRow();for(const v of [card.uid,cardLabel(card.card_type),card.name||'—',card.phone||'—',card.plate||'—',card.active_session?'Đang gửi xe':card.card_type==='VISITOR'?'Sẵn sàng cấp':'Đã cấp thành viên'])row.insertCell().textContent=v;}
+  updateScanForm();
+  $('activeCount').textContent=data.active.length+' / 2 phiên đang mở';
+  const a=$('activeSessions');a.replaceChildren();if(!data.active.length)emptyTable(a,'Chưa có phiên gửi xe');
+  for(const s of data.active){
+    const row=a.insertRow();ownerCell(row,s);row.insertCell().textContent=s.package_hours+'h';
+    const times=row.insertCell();times.append(document.createTextNode(localTime(s.started)),document.createElement('br'),document.createTextNode(localTime(s.deadline)));
+    const clock=row.insertCell();clock.textContent=s.overdue?'Quá hạn '+duration(s.overdue_seconds):'Còn '+duration(s.remaining_seconds);clock.className=s.overdue?'warn':'good';
+    row.insertCell().textContent=money(s.fee);photoLink(row.insertCell(),s.entry_event,s.entry_photo,'Ảnh vào');
+    if(s.reminder_status){clock.append(document.createElement('br'),document.createTextNode(s.reminder_status));}else if(s.reminder_sent_round>0){clock.append(document.createElement('br'),document.createTextNode('Đã xác nhận nhắc đến mốc '+s.reminder_sent_round));}
+  }
+  const recentClose=data.closed.reduce((latest,s)=>!latest||s.ended>latest.ended?s:latest,null);
+  $('latestCheckout').textContent=recentClose?'Trả xe gần nhất: '+(recentClose.plate||'Chưa có biển số')+' · '+localTime(recentClose.ended)+' · Phí quá hạn '+money(recentClose.fee):'';
+  const c=$('closedSessions');c.replaceChildren();if(!data.closed.length)emptyTable(c,'Chưa có phiên đã trả');
+  for(const s of data.closed){const row=c.insertRow();ownerCell(row,s);row.insertCell().textContent=s.package_hours+'h';row.insertCell().textContent=localTime(s.started);row.insertCell().textContent=localTime(s.ended);row.insertCell().textContent=s.late_minutes+' phút / '+money(s.fee);const td=row.insertCell();photoLink(td,s.entry_event,s.entry_photo,'Vào');td.append(document.createElement('br'));photoLink(td,s.exit_event,s.exit_photo,'Ra');}
+}
+async function fetchManagement(){const r=await fetch('/api/management',{cache:'no-store'});if(!r.ok)throw Error('Không tải được dữ liệu quản lý.');return r.json();}
+async function pollManagement(){
+  try{if(!managementBusy)renderManagement(await fetchManagement());}
+  catch(e){managementHealthy=false;renderTransactionTotals(null);updateScanForm();$('activeCount').textContent='Mất kết nối dữ liệu quản lý';}
+  finally{setTimeout(pollManagement,8000);}
+}
+async function sendManagement(action){
+  if(managementBusy)return;const s=currentScan();if(!s)return;
+  if(action==='OUT'&&!confirm('Xác nhận xe '+(s.plate||'chưa có biển số')+' đã trả?'))return;
+  const body={action,event_id:s.id,name:$('customerName').value,phone:$('customerPhone').value,plate:$('vehiclePlate').value,hours:Number($('packageHours').value),slot:Number($('parkingSlot').value)};
+  managementBusy=true;$('scanSelect').disabled=true;updateScanForm();
+  try{const r=await fetch('/api/management/action',{method:'POST',headers:{'Content-Type':'application/json','X-Parking-Request':'management'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||'Không ghi được phiên gửi xe.');$('manageMessage').className='message good';$('manageMessage').textContent=d.message;renderManagement(await fetchManagement());}
+  catch(e){$('manageMessage').className='message warn';$('manageMessage').textContent=e.message;}
+  finally{managementBusy=false;$('scanSelect').disabled=false;updateScanForm();}
+}
+async function registerCard(kind){
+  if(managementBusy)return;const s=currentScan();if(!s||s.active_session)return;
+  if(kind==='MEMBER'&&!confirm('Cấp thẻ '+s.uid+' làm thẻ cá nhân thành viên? Không dùng lại làm thẻ vãng lai.'))return;
+  const body={card_type:kind,event_id:s.id,name:$('customerName').value,phone:$('customerPhone').value,plate:$('vehiclePlate').value};
+  managementBusy=true;$('scanSelect').disabled=true;updateScanForm();
+  try{const r=await fetch('/api/management/card',{method:'POST',headers:{'Content-Type':'application/json','X-Parking-Request':'management'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||'Không lưu được thẻ');$('manageMessage').className='message good';$('manageMessage').textContent=d.message+' Quét lại thẻ để nghe lời chào mới hoặc chọn gói ngay.';renderManagement(await fetchManagement());}
+  catch(e){$('manageMessage').className='message warn';$('manageMessage').textContent=e.message;}
+  finally{managementBusy=false;$('scanSelect').disabled=false;updateScanForm();}
+}
+$('registerMember').onclick=()=>registerCard('MEMBER');$('registerVisitor').onclick=()=>registerCard('VISITOR');
+$('parkingForm').onsubmit=e=>{e.preventDefault();sendManagement('IN');};$('checkOut').onclick=()=>sendManagement('OUT');
+pollManagement();
+
+</script></body></html>
